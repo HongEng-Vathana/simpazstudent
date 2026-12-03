@@ -1,0 +1,6 @@
+{
+  "name": "TuitionLedger — Student Payment Management System",
+  "description": "Manage student records, track 12-month tuition payments, monitor outstanding balances, and generate financial reports backed by Google Sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

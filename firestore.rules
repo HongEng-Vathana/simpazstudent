@@ -1,0 +1,166 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'hongeng132@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isEmailVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAdminMarker(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'username', 'role', 'phoneVerified', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'username', 'role', 'studentId', 'phone', 'phoneVerified', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidId(data.uid) &&
+        data.username is string && data.username.size() >= 2 && data.username.size() <= 64 &&
+        data.role == 'student' &&
+        data.phoneVerified is bool &&
+        (!('studentId' in data) || (data.studentId is string && data.studentId.size() <= 64)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidStudentRecord(data, docId) {
+      return data.keys().hasAll(['studentId', 'studentName', 'gender', 'classGroup', 'monthlyFee', 'registrationDate', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['studentId', 'studentName', 'gender', 'phone', 'classGroup', 'monthlyFee', 'registrationDate', 'status', 'notes', 'ownerUid', 'createdAt', 'updatedAt']) &&
+        data.studentId == docId &&
+        isValidId(data.studentId) &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+        data.gender in ['Male', 'Female', 'Other'] &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+        data.classGroup is string && data.classGroup.size() >= 1 && data.classGroup.size() <= 80 &&
+        data.monthlyFee is number && data.monthlyFee >= 0 &&
+        data.registrationDate is string && data.registrationDate.size() <= 32 &&
+        data.status in ['Active', 'Inactive'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128)) &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidPaymentRecord(data, docId) {
+      return data.keys().hasAll(['paymentId', 'studentId', 'studentName', 'month', 'year', 'amountPaid', 'paymentDate', 'paymentMethod', 'createdAt']) &&
+        data.keys().hasOnly(['paymentId', 'studentId', 'studentName', 'month', 'year', 'amountPaid', 'paymentDate', 'paymentMethod', 'notes', 'ownerUid', 'createdAt']) &&
+        data.paymentId == docId &&
+        isValidId(data.paymentId) &&
+        isValidId(data.studentId) &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+        data.month in ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] &&
+        data.year is number && data.year >= 2000 && data.year <= 2100 &&
+        data.amountPaid is number && data.amountPaid > 0 &&
+        data.paymentDate is string && data.paymentDate.size() <= 32 &&
+        data.paymentMethod in ['Cash', 'Bank Transfer', 'ABA'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128)) &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidSchoolConfig(data) {
+      return data.keys().hasAll(['schoolName', 'currency', 'academicYear', 'defaultMonthlyFee', 'updatedAt']) &&
+        data.keys().hasOnly(['schoolName', 'currency', 'academicYear', 'defaultMonthlyFee', 'updatedAt']) &&
+        data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 200 &&
+        data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 16 &&
+        data.academicYear is number && data.academicYear >= 2000 && data.academicYear <= 2100 &&
+        data.defaultMonthlyFee is number && data.defaultMonthlyFee >= 0 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || (isSignedIn() && request.auth.uid == adminUid));
+      allow list: if isAdmin();
+      allow create, update: if isValidId(adminUid) && isBootstrappedAdmin() && isValidAdminMarker(incoming());
+      allow delete: if isValidId(adminUid) && isBootstrappedAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isEmailVerified() &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) && (
+          isAdmin() || (
+            isEmailVerified() &&
+            request.auth.uid == userId &&
+            incoming().uid == existing().uid &&
+            incoming().role == existing().role &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['username', 'phone', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && (
+        isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(studentId) && isAdmin() && isValidStudentRecord(incoming(), studentId);
+      allow update: if isValidId(studentId) &&
+        isAdmin() &&
+        isValidStudentRecord(incoming(), studentId) &&
+        incoming().studentId == existing().studentId &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(studentId) && isAdmin();
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(paymentId) &&
+        isAdmin() &&
+        isValidPaymentRecord(incoming(), paymentId) &&
+        exists(/databases/$(database)/documents/students/$(incoming().studentId));
+      allow update, delete: if false;
+    }
+
+    match /settings/{settingId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isValidId(settingId) && isAdmin() && isValidSchoolConfig(incoming());
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+  }
+}

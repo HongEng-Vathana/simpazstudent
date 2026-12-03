@@ -1,0 +1,38 @@
+{
+  "nextUserId": 2,
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "passwordHash": "d111c167ff92977f6cf933a456e429a3:005f9b2c24fc02eeae4b62ae76b7e667bd507accffa3c866a1dfb4cbe98fd08ba8b21c45761fb51741c72e5dfe432de7097ed579924a99727b23d1ff0a0e0713",
+      "role": "admin",
+      "studentId": null,
+      "phone": "",
+      "telegramChatId": "",
+      "telegramUsername": "",
+      "phoneVerified": true,
+      "createdAt": "2026-12-03T19:08:52.038Z"
+    }
+  ],
+  "telegramVerifications": [
+    {
+      "token": "tg_6d7415aae31de95871161d1aa5a33658",
+      "phone": "",
+      "telegramChatId": "",
+      "telegramUsername": "",
+      "firstName": "",
+      "verified": false,
+      "consumed": false,
+      "expiresAt": "2026-12-03T18:43:42.028Z",
+      "createdAt": "2026-12-03T18:33:42.028Z"
+    }
+  ],
+  "students": [],
+  "payments": [],
+  "settings": {
+    "schoolName": "Professional AI Training And Software Development Center",
+    "currency": "USD",
+    "academicYear": 2026,
+    "defaultMonthlyFee": 50
+  }
+}
